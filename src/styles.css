@@ -115,3 +115,8 @@ textarea:focus { outline: 2px solid var(--cyan); }
 }
 
 @media print { body.printing .app, body .app { display: none !important; } body::before { content: 'Printing is disabled.'; } }
+
+input[type='text'], input[type='email'] { -webkit-user-select: text; user-select: text; }
+.form { display: flex; flex-direction: column; gap: 10px; max-width: 360px; margin: 8px auto 20px; }
+.form input { padding: 12px 14px; border: 1px solid #c5c8d6; border-radius: 6px; font: inherit; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }

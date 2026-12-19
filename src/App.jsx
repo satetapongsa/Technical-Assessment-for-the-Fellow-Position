@@ -4,7 +4,8 @@ import Phase from './components/Phase';
 import { useProtection } from './protect';
 
 const KEY = 'ist-state-v1';
-const initial = { stage: 'welcome', phase: 0, endAt: {}, answers: {}, finished: false };
+const initial = { stage: 'welcome', phase: 0, endAt: {}, answers: {}, finished: false, candidate: { name: '', email: '' } };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const load = () => {
   try {
@@ -15,14 +16,14 @@ const load = () => {
   }
 };
 
-async function submitResult(answers) {
+async function submitResult(candidate, answers) {
   const url = import.meta.env.VITE_SUBMIT_URL;
   if (!url) return;
   try {
     await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ submittedAt: new Date().toISOString(), position: POSITION, answers }),
+      body: JSON.stringify({ submittedAt: new Date().toISOString(), position: POSITION, candidate, answers }),
     });
   } catch {
     /* result stays in local storage */
@@ -40,6 +41,9 @@ export default function App() {
 
   const { stage, phase, endAt, answers } = state;
   const current = PHASES[phase];
+  const { name, email } = state.candidate;
+  const canStart = name.trim().length > 1 && EMAIL_RE.test(email.trim());
+  const setCandidate = (k, v) => setState((s) => ({ ...s, candidate: { ...s.candidate, [k]: v } }));
 
   const setAnswer = useCallback((id, v) => {
     setState((s) => ({ ...s, answers: { ...s.answers, [id]: v } }));
@@ -58,9 +62,9 @@ export default function App() {
   useEffect(() => {
     if (stage === 'done' && !sent.current) {
       sent.current = true;
-      submitResult(answers);
+      submitResult(state.candidate, answers);
     }
-  }, [stage, answers]);
+  }, [stage, answers, state.candidate]);
 
   let body;
   if (stage === 'welcome') {
@@ -76,7 +80,11 @@ export default function App() {
           ))}
         </ol>
         <p className="muted">ทำทีละส่วนตามลำดับ แต่ละส่วนมีเวลา {DURATION_MS / 60000} นาที ไม่สามารถย้อนกลับได้</p>
-        <button type="button" className="btn primary" onClick={() => setState((s) => ({ ...s, stage: 'phase' }))}>
+        <div className="form">
+          <input type="text" placeholder="ชื่อ-นามสกุล" maxLength={100} value={name} onChange={(e) => setCandidate('name', e.target.value)} />
+          <input type="email" placeholder="อีเมล" maxLength={120} value={email} onChange={(e) => setCandidate('email', e.target.value)} />
+        </div>
+        <button type="button" className="btn primary" disabled={!canStart} onClick={() => setState((s) => ({ ...s, stage: 'phase' }))}>
           เริ่ม
         </button>
       </div>

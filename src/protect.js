@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 // they cannot fully stop a determined user.
 
 const targetEl = (e) => (e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement);
-const isTextField = (el) => !!(el && el.closest && el.closest('textarea'));
+const isTextField = (el) => !!(el && el.closest && el.closest('textarea, input'));
 
 const BLOCKED_CTRL = new Set(['c', 'x', 'v', 'u', 's', 'p', 'a', 'f', 'g']);
 const BLOCKED_CTRL_SHIFT = new Set(['i', 'j', 'c', 'k', 'e']);
