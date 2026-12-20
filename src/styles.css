@@ -131,3 +131,7 @@ input[type='text'], input[type='email'] { -webkit-user-select: text; user-select
 .admin .app, .admin { user-select: text; }
 .admin td, .admin th { user-select: text; }
 p.error { color: #b42318; }
+
+.card.center ul { display: inline-block; text-align: left; margin: 8px auto 28px; padding-left: 22px; line-height: 1.9; }
+.card.center > .btn { display: block; margin: 8px auto 0; min-width: 220px; }
+.card.center .muted { margin: 0 0 24px; }
