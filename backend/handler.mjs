@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const TABLE = process.env.TABLE_NAME;
@@ -69,7 +69,37 @@ function validAnswer(v) {
   return false;
 }
 
+const digest = (v) => createHash('sha256').update(String(v)).digest();
+
+function isAdmin(event) {
+  const token = process.env.ADMIN_TOKEN;
+  if (!token || token.length < 12) return false; // refuse to run with a weak or missing token
+  const h = event.headers || {};
+  const given = (h.authorization || h.Authorization || '').replace(/^Bearer\s+/i, '');
+  return timingSafeEqual(digest(given), digest(token));
+}
+
+async function listResults() {
+  const items = [];
+  let key;
+  do {
+    const out = await db.send(new ScanCommand({ TableName: TABLE, ExclusiveStartKey: key }));
+    items.push(...(out.Items || []));
+    key = out.LastEvaluatedKey;
+  } while (key);
+  return items.sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
+}
+
 export const handler = async (event) => {
+  if ((event.requestContext?.http?.method || '').toUpperCase() === 'GET') {
+    if (!isAdmin(event)) return reply(401, { error: 'unauthorized' });
+    try {
+      return reply(200, { items: await listResults() });
+    } catch (e) {
+      console.error('scan failed', e.name);
+      return reply(500, { error: 'server error' });
+    }
+  }
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : event.body || '';
   if (raw.length > MAX_BODY) return reply(413, { error: 'too large' });
 

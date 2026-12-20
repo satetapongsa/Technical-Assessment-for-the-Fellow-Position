@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DURATION_MS, PHASES, POSITION } from './data';
 import Phase from './components/Phase';
 import { useProtection } from './protect';
+import Admin from './components/Admin';
 
 const KEY = 'ist-state-v1';
 const initial = { stage: 'welcome', phase: 0, endAt: {}, answers: {}, finished: false, candidate: { name: '', email: '' } };
@@ -30,7 +31,7 @@ async function submitResult(candidate, answers) {
   }
 }
 
-export default function App() {
+function Exam() {
   const [state, setState] = useState(load);
   const { locked, devtools } = useProtection();
   const sent = useRef(false);
@@ -129,4 +130,8 @@ export default function App() {
       )}
     </div>
   );
+}
+
+export default function App() {
+  return window.location.hash === '#admin' ? <Admin /> : <Exam />;
 }
